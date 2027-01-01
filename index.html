@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gravitate</title>
+<meta name="description" content="Random, buildable GraviTrax tracks from the sets you own, with step-by-step instructions and share codes.">
+<meta property="og:title" content="Gravitate"><meta property="og:description" content="Random, buildable GraviTrax tracks from the sets you own, with step-by-step instructions and share codes."><meta property="og:type" content="website"><meta property="og:url" content="https://gravitate.fiftypifs.dev/">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#1a1812);--ink:light-dark(#17161a,#f6f1e2);--soft:light-dark(#5d5a55,#b9b2a0);--line:light-dark(#dcd8cf,#3d392d);--fill:light-dark(#f4f2ec,#272419);--stage:light-dark(#ffc91f,#b98a00);--red:#d3261f;--blue:light-dark(#1757c2,#8db4ff)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Rubik,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,p{margin:0}h2{font-size:26px;font-weight:800;line-height:1.1}h3{font-size:16px;font-weight:700}
+button,select,input{font:inherit;color:inherit}button{cursor:pointer}a{color:var(--blue)}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.btn{min-height:44px;padding:8px 16px;border:2px solid var(--ink);border-radius:10px;background:var(--bg);font-weight:500}
+.btn.go{background:var(--red);border-color:var(--red);color:#fff;font-weight:700}.btn:disabled{opacity:.4;cursor:default}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.soft{color:var(--soft)}small,.small{font-size:14px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+#stage{background:var(--stage);color:#17161a;position:relative}
+#stage h1{position:absolute;left:16px;top:12px;font-size:clamp(21px,3.4vw,38px);font-weight:800;line-height:1.05;pointer-events:none}
+#view{display:block;width:100%;height:min(54svh,560px);touch-action:none;cursor:grab}
+#msg{position:absolute;inset:25% 24px auto;text-align:center;font-weight:700;font-size:20px;margin:auto;max-width:420px}
+#stats{display:flex;flex-wrap:wrap;gap:4px 20px;padding:0 16px 10px}#stats b{font-size:20px;font-weight:800}
+#cam{position:absolute;right:12px;top:12px;display:flex;gap:6px}#cam button{min-height:44px;min-width:44px;border:0;border-radius:10px;background:#17161a;color:#fff;padding:0 12px;font-size:14px}
+#acts{padding:12px 16px;display:grid;grid-template-columns:2fr 1fr 1.4fr;gap:8px;border-bottom:1px solid var(--line)}#acts .btn{padding-inline:6px}
+.sec{padding:26px 16px;border-bottom:1px solid var(--line);display:grid;gap:14px}
+@media(min-width:900px){#app{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(360px,1fr);align-items:start}#left{position:sticky;top:0}#view{height:calc(100vh - 210px);max-height:none;min-height:340px}#right{border-left:1px solid var(--line)}}
+</style>
+<div id="app"><div id="left">
+<div id="stage"><canvas id="view" aria-label="3D view of the track. Drag to turn, pinch or scroll to zoom."></canvas><h1>Gravitate</h1>
+<div id="cam"><button id="c3">3D</button><button id="ctop">Top</button></div><p id="msg">Making a track…</p><div id="stats"></div></div>
+<div id="acts"><button class="btn go" id="new">New track</button><button class="btn" id="undo">Back</button><button class="btn" id="roll">Roll marbles</button></div>
+</div><div id="right">
+<style>
+#code{flex:1 1 200px;font-weight:700;letter-spacing:.02em;overflow-wrap:anywhere;padding:10px 12px;background:var(--fill);border-radius:10px;font-variant-numeric:tabular-nums}
+#open{flex:1 1 180px;min-height:44px;padding:8px 12px;border:2px solid var(--line);border-radius:10px;background:var(--bg)}
+#foreign{background:var(--fill);border-left:0;border-radius:10px;padding:12px;display:grid;gap:10px}
+</style>
+<section class="sec"><h2>Share this track</h2>
+<div class="row"><span id="code"></span><button class="btn" id="copy">Copy code</button><button class="btn" id="copylink">Copy link</button></div>
+<div class="row"><input id="open" placeholder="Paste a friend's code" aria-label="Paste a code" autocomplete="off" spellcheck="false"><button class="btn" id="load">Open code</button></div>
+<p class="small" id="codemsg" role="status"></p><div id="foreign" hidden></div></section>
+<style>
+.sl{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}.sl label{grid-column:1/3;font-weight:700}.sl input{grid-column:1/3;width:100%;height:36px;margin:0;accent-color:var(--red)}.sl span{font-size:14px;color:var(--soft)}.sl span:last-child{text-align:right}
+#sliders{display:grid;gap:12px}
+.seg{display:flex;border:2px solid var(--ink);border-radius:10px;overflow:hidden}.seg button{flex:1;min-height:42px;border:0;background:var(--bg)}.seg button+button{border-left:2px solid var(--ink)}.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);font-weight:700}
+#floor{width:100%;min-height:44px;border:2px solid var(--ink);border-radius:10px;background:var(--bg);padding:0 10px}
+.tog{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:44px;cursor:pointer}.tog input{appearance:none;flex:none;width:50px;height:30px;border-radius:15px;background:var(--line);margin:0;position:relative;cursor:pointer}.tog input::after{content:"";position:absolute;width:24px;height:24px;border-radius:50%;left:3px;top:3px;background:#fff;box-shadow:0 1px 2px #0005;transition:left .15s}.tog input:checked{background:var(--red)}.tog input:checked::after{left:23px}
+#togs{display:grid;grid-template-columns:repeat(auto-fit,minmax(215px,1fr));gap:0 24px}#togs .off{opacity:.45}
+.chip{min-height:44px;border:0;border-radius:22px;background:var(--fill);padding:0 16px;font-weight:500}
+</style>
+<section class="sec"><h2>Shape the track</h2><div class="row" id="presets"></div><div id="sliders"></div>
+<div><h3>Lanes</h3><div class="seg" id="lanes"><button data-n="1">One</button><button data-n="2">Two</button><button data-n="3">Three-way race</button></div></div>
+<label><h3>Floor</h3><select id="floor"></select></label>
+<div><h3>Allowed in the track</h3><div id="togs"></div></div></section>
+<style>
+.set{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center;padding:6px 0;border-top:1px solid var(--line)}.set p{font-size:14px;color:var(--soft)}
+.step{display:flex;align-items:center;gap:2px}.step button{width:44px;height:44px;border:0;border-radius:10px;background:var(--fill);font-size:22px;line-height:1}.step output{min-width:28px;text-align:center;font-weight:700}
+.set.on{font-weight:700}details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;justify-content:space-between;font-weight:700;border-top:1px solid var(--line)}details summary::after{content:"+";font-size:22px}details[open] summary::after{content:"–"}
+#find{width:100%;min-height:44px;border:2px solid var(--line);border-radius:10px;padding:0 12px;background:var(--bg)}
+#pbox{background:var(--fill);border-radius:12px;padding:8px 14px 12px}#pbox .step button{background:var(--bg)}
+</style>
+<section class="sec"><h2>Your sets</h2><p class="soft" id="kit"></p>
+<input id="find" type="search" placeholder="Find a set" aria-label="Find a set"><div id="sets"></div>
+<div id="pbox"><label class="tog"><span><b>Include 3D printed parts</b><br><span class="small soft">Prints that fit alongside the official pieces</span></span><input type="checkbox" id="printed"></label><div id="plist" hidden></div></div>
+<details id="spare"><summary>Spare or missing pieces</summary><p class="small soft">Correct the totals if you have lost some pieces or have extras.</p><div id="parts0"></div></details></section>
+<style>
+#plan{width:100%;height:auto;display:block;background:var(--fill);border-radius:12px;font-weight:700}
+#steptext{min-height:116px;font-size:18px}#steptext b{font-weight:800}#steptext p+p{font-size:16px;margin-top:4px}
+#srange{width:100%;height:36px;accent-color:var(--red);margin:0}.nav{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.part{display:grid;grid-template-columns:1fr auto;gap:2px 10px;padding:7px 0;border-top:1px solid var(--line)}.part i{grid-column:1/3;height:6px;border-radius:3px;background:var(--fill);overflow:hidden}.part i::after{content:"";display:block;height:100%;width:var(--w);background:var(--ink)}.part.bad{color:light-dark(#b3150f,#ff9c95)}.part.bad i::after{background:var(--red)}.part b{font-variant-numeric:tabular-nums}
+#used{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:0 28px}
+</style>
+<section class="sec" id="build"><h2>Build it</h2><div id="steptext" aria-live="polite"></div>
+<input type="range" id="srange" min="0" aria-label="Build step"><div class="nav"><button class="btn" id="prev">Previous step</button><button class="btn go" id="next">Next step</button></div>
+<div class="seg" id="layer" hidden><button data-l="base">On the base</button><button data-l="top">On the clear levels</button></div>
+<svg id="plan" role="img" aria-label="Plan of the track from above"></svg><p class="small soft">Plan from above. Numbers are tower heights in centimetres. North is the top of the plan.</p></section>
+<section class="sec"><h2>Pieces you need</h2><div id="used"></div></section>
+<section class="sec" id="prints" hidden><h2>3D prints in this track</h2><p class="small soft">Check the size and fit notes on each model page before printing. Some models on Cults are paid.</p><div id="printuse"></div></section>
+<section class="sec"><h2>Before you build</h2>
+<p>Tracks follow the real hole layout, rail slopes and tile shapes, and never use more pieces than you have. Marble speed is an estimate, so a tower may need a half-tile nudge on the day.</p>
+<p>These sit in your sets but are never placed: loops, hammers, lifts, spirals, trampolines, bridges, walls, balconies, Skytrax blocks and powered pieces. GraviTrax Junior and Micro don't fit this system, so they aren't listed. Exits are drawn for the Launch Pad, so check them if you start with a Spinner or Dome.</p>
+<p class="small soft">Set contents come from retailer listings, the GraviTrax fan wiki and the MarbleTrax database. This is an unofficial fan tool. GraviTrax is a trademark of Ravensburger.</p></section>
+</div></div>
+<script src="core.js"></script>
+<script src="vendor/three.min.js"></script>
+<script src="app.js"></script></body></html>
